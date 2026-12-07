@@ -1,0 +1,970 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GadgetHub Realtime - практична робота № 10</title>
+    <style>
+      :root {
+        --bg: #f4f6fb;
+        --card: #ffffff;
+        --ink: #0f172a;
+        --muted: #64748b;
+        --line: #e2e8f0;
+        --accent: #4f46e5;
+        --accent-soft: #eef2ff;
+        --ok: #16a34a;
+        --warn: #d97706;
+        --err: #dc2626;
+        --radius: 18px;
+        --shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+        font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        color: var(--ink);
+        background:
+          radial-gradient(900px 420px at 8% -10%, rgba(99, 102, 241, 0.14), transparent 65%),
+          radial-gradient(700px 380px at 94% 4%, rgba(14, 165, 233, 0.12), transparent 60%),
+          var(--bg);
+      }
+
+      .page { max-width: 1320px; margin: 0 auto; padding: 26px 20px 42px; }
+
+      .hero {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 28px 30px;
+        border-radius: 24px;
+        color: #fff;
+        background: linear-gradient(125deg, #0f172a 0%, #1e1b4b 58%, #312e81 100%);
+        box-shadow: 0 24px 50px rgba(30, 27, 75, 0.28);
+      }
+
+      .hero::before,
+      .hero::after {
+        content: "";
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(2px);
+        pointer-events: none;
+      }
+
+      .hero::before {
+        width: 260px; height: 260px; right: -70px; top: -120px;
+        background: radial-gradient(circle, rgba(129, 140, 248, 0.45), transparent 68%);
+      }
+
+      .hero::after {
+        width: 190px; height: 190px; right: 180px; bottom: -120px;
+        background: radial-gradient(circle, rgba(56, 189, 248, 0.32), transparent 70%);
+      }
+
+      .brand { display: flex; align-items: center; gap: 15px; position: relative; z-index: 1; }
+
+      .brand-mark {
+        width: 54px; height: 54px; border-radius: 16px;
+        display: grid; place-items: center;
+        font-size: 26px; font-weight: 800;
+        background: linear-gradient(145deg, #6366f1, #4338ca);
+        box-shadow: 0 10px 22px rgba(79, 70, 229, 0.45);
+      }
+
+      .brand h1 { margin: 0; font-size: 23px; letter-spacing: 0.01em; }
+      .brand p { margin: 4px 0 0; font-size: 12px; letter-spacing: 0.13em; text-transform: uppercase; color: #a5b4fc; }
+
+      .hero-side { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+
+      .pill {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 9px 13px; border-radius: 999px;
+        font-size: 12.5px; font-weight: 600;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #e2e8f0;
+      }
+
+      .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+      .pill.online .dot { background: #34d399; box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.18); }
+      .pill.offline .dot { background: #f87171; box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.18); }
+
+      .hero .socket-id { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: #c7d2fe; }
+
+      .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 18px 0; }
+
+      .stat {
+        padding: 15px 18px; border-radius: 14px;
+        background: rgba(255, 255, 255, 0.82);
+        border: 1px solid rgba(226, 232, 240, 0.9);
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+      }
+
+      .stat span { display: block; font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+      .stat strong { display: block; margin-top: 6px; font-size: 22px; letter-spacing: -0.01em; }
+      .stat small { color: var(--muted); font-size: 11.5px; }
+
+      .layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(330px, 1fr); gap: 18px; align-items: start; }
+
+      .column { display: grid; gap: 18px; }
+
+      .card {
+        background: var(--card);
+        border: 1px solid rgba(226, 232, 240, 0.95);
+        border-radius: var(--radius);
+        padding: 20px;
+        box-shadow: var(--shadow);
+      }
+
+      .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
+      .card-head h2 { margin: 0; font-size: 16.5px; }
+      .card-head p { margin: 5px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+      .card-head .hint { font-size: 11px; color: var(--muted); background: #f1f5f9; border-radius: 999px; padding: 6px 10px; white-space: nowrap; }
+
+      .row { display: flex; gap: 10px; flex-wrap: wrap; }
+      .row > .grow { flex: 1 1 180px; }
+
+      input, select, textarea {
+        width: 100%;
+        padding: 11px 13px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #fff;
+        color: var(--ink);
+        font: inherit;
+        font-size: 13.5px;
+        outline: none;
+        transition: border-color 0.15s, box-shadow 0.15s;
+      }
+
+      input:focus, select:focus, textarea:focus {
+        border-color: #a5b4fc;
+        box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.13);
+      }
+
+      textarea { resize: vertical; min-height: 46px; }
+
+      .btn {
+        appearance: none; border: 0; cursor: pointer;
+        padding: 10px 16px; border-radius: 10px;
+        font: inherit; font-size: 13.5px; font-weight: 650;
+        display: inline-flex; align-items: center; gap: 8px;
+        transition: transform 0.12s, box-shadow 0.12s, background 0.15s;
+      }
+
+      .btn:hover { transform: translateY(-1px); }
+      .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+      .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 8px 18px rgba(79, 70, 229, 0.25); }
+      .btn-primary:hover { background: #4338ca; }
+      .btn-secondary { background: #eef2ff; color: #3730a3; }
+      .btn-ghost { background: #f1f5f9; color: #334155; }
+      .btn-danger { background: #fee2e2; color: #b91c1c; }
+      .btn-sm { padding: 8px 11px; font-size: 12.5px; border-radius: 9px; }
+
+      .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+      .badge.created { background: #e2e8f0; color: #475569; }
+      .badge.paid { background: #e0f2fe; color: #0369a1; }
+      .badge.packed { background: #e0e7ff; color: #4338ca; }
+      .badge.shipped { background: #fef3c7; color: #b45309; }
+      .badge.delivered { background: #dcfce7; color: #15803d; }
+      .badge.cancelled { background: #fee2e2; color: #b91c1c; }
+
+      .feed { display: grid; gap: 8px; max-height: 300px; overflow-y: auto; padding-right: 4px; }
+
+      .feed-item {
+        border: 1px solid #eef2f7; background: #f8fafc;
+        border-left: 3px solid #cbd5e1;
+        border-radius: 9px; padding: 9px 12px;
+        font-size: 13px; line-height: 1.45;
+      }
+
+      .feed-item .meta { display: flex; justify-content: space-between; gap: 10px; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+      .feed-item .meta b { color: #334155; font-weight: 700; }
+      .feed-item.socket { border-left-color: #6366f1; }
+      .feed-item.rest { border-left-color: #0ea5e9; }
+      .feed-item.mail { border-left-color: #16a34a; }
+      .feed-item.sse { border-left-color: #f59e0b; }
+      .feed-item.error { border-left-color: #dc2626; background: #fff7f7; }
+      .feed-item .msg { color: #1e293b; word-break: break-word; }
+
+      .alert-item { display: flex; gap: 11px; }
+      .avatar {
+        width: 34px; height: 34px; border-radius: 11px; flex: 0 0 auto;
+        display: grid; place-items: center; font-size: 13px; font-weight: 800;
+        background: linear-gradient(145deg, #e0e7ff, #c7d2fe); color: #3730a3;
+      }
+
+      .empty { padding: 20px; text-align: center; color: #94a3b8; font-size: 13px; border: 1px dashed #dbe2ea; border-radius: 12px; }
+
+      .order-list { display: grid; gap: 12px; }
+      .order-card { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: linear-gradient(180deg, #fff, #fbfcff); }
+      .order-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+      .order-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .order-title h3 { margin: 0; font-size: 14.5px; }
+      .order-sub { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+      .order-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 14px; margin: 11px 0; font-size: 12.5px; }
+      .order-grid span { color: var(--muted); }
+      .order-grid b { color: #1e293b; font-weight: 600; }
+      .order-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+      .order-actions select { width: auto; min-width: 142px; }
+      .order-actions input { width: 180px; }
+
+      .room-state { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 11px; background: #f8fafc; border: 1px solid var(--line); font-size: 12.5px; margin-top: 12px; }
+      .room-state b { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+      .room-state .dot { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; }
+      .room-state.joined .dot { background: #22c55e; box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.16); }
+
+      .sse-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-bottom: 12px; }
+      .sse-metric { background: #f8fafc; border: 1px solid #eef2f7; border-radius: 11px; padding: 10px 12px; }
+      .sse-metric span { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+      .sse-metric b { display: block; margin-top: 4px; font-size: 16px; }
+
+      .auth-box { display: grid; gap: 10px; }
+      .auth-state { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border-radius: 12px; background: #f0fdf4; border: 1px solid #bbf7d0; font-size: 13px; }
+      .auth-state.off { background: #fff7ed; border-color: #fed7aa; }
+      .auth-state small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+
+      details { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fbfcff; }
+      details summary { cursor: pointer; font-size: 13px; font-weight: 650; color: #334155; }
+      details[open] summary { margin-bottom: 12px; }
+
+      .footer { margin-top: 22px; text-align: center; color: #94a3b8; font-size: 11.5px; line-height: 1.7; }
+
+      .toasts { position: fixed; right: 20px; bottom: 20px; display: grid; gap: 10px; z-index: 20; max-width: 360px; }
+      .toast {
+        padding: 12px 15px; border-radius: 12px; color: #fff;
+        background: #0f172a; box-shadow: 0 16px 34px rgba(15, 23, 42, 0.25);
+        font-size: 13px; line-height: 1.45;
+        animation: toast-in 0.2s ease-out;
+      }
+      .toast.success { background: #15803d; }
+      .toast.error { background: #b91c1c; }
+      .toast.info { background: #1d4ed8; }
+
+      @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+      .mono { font-family: ui-monospace, Consolas, "Courier New", monospace; }
+
+      @media (max-width: 980px) {
+        .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .layout { grid-template-columns: 1fr; }
+        .hero { flex-direction: column; align-items: flex-start; }
+        .hero-side { justify-content: flex-start; }
+      }
+
+      @media (max-width: 560px) {
+        .stats { grid-template-columns: 1fr; }
+        .page { padding: 14px 12px 30px; }
+        .card { padding: 16px; }
+        .order-grid { grid-template-columns: 1fr; }
+        .order-actions input { width: 100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="hero">
+        <div class="brand">
+          <div class="brand-mark">G</div>
+          <div>
+            <h1>GadgetHub Realtime</h1>
+            <p>WebSocket · Rooms · SSE · Email</p>
+          </div>
+        </div>
+        <div class="hero-side">
+          <span class="pill offline" id="socketStatus"><span class="dot"></span><span id="socketStatusText">з'єднання...</span></span>
+          <span class="socket-id" id="socketId">socket: -</span>
+          <button class="btn btn-ghost btn-sm" id="pingBtn" type="button">Перевірити ping</button>
+        </div>
+      </header>
+
+      <section class="stats">
+        <div class="stat"><span>Активні сокети</span><strong id="statClients">0</strong><small>усі відкриті вкладки</small></div>
+        <div class="stat"><span>Ping</span><strong id="statLatency">-</strong><small>round-trip до сервера</small></div>
+        <div class="stat"><span>Кімната</span><strong id="statRoom">-</strong><small id="statRoomHint">не приєднано</small></div>
+        <div class="stat"><span>SSE-потік</span><strong id="statSse">-</strong><small id="statSseHint">очікування події</small></div>
+      </section>
+
+      <div class="layout">
+        <div class="column">
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2>Широкомовлення (broadcast)</h2>
+                <p>Повідомлення отримують усі підключені клієнти. Відкрийте сторінку в двох вкладках і надішліть повідомлення з кожної.</p>
+              </div>
+              <span class="hint">globalAlert</span>
+            </div>
+            <form id="broadcastForm" class="row">
+              <input class="grow" id="broadcastAuthor" type="text" maxlength="60" placeholder="Ваше ім'я (необов'язково)" />
+              <input class="grow" id="broadcastMessage" type="text" maxlength="500" placeholder="Текст повідомлення для всіх..." required />
+              <button class="btn btn-primary" type="submit">Надіслати</button>
+            </form>
+            <div class="feed" id="globalFeed" style="margin-top: 14px">
+              <div class="empty">Поки що повідомлень немає. Надішліть перше.</div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2>Замовлення магазину</h2>
+                <p>Зміна статусу надсилає подію <b>orderStatusChanged</b> у кімнату <b>order_&lt;id&gt;</b> та лист покупцю через Mailpit.</p>
+              </div>
+              <span class="hint" id="ordersCount">0 замовлень</span>
+            </div>
+
+            <details id="createOrderBox">
+              <summary>Створити нове замовлення (потрібен вхід менеджера)</summary>
+              <form id="createOrderForm" class="row">
+                <select class="grow" id="orderGadget" required></select>
+                <input class="grow" id="orderCustomer" type="email" value="client@example.com" placeholder="Email покупця" required />
+                <input class="grow" id="orderName" type="text" value="Олена Ковальчук" placeholder="Ім'я покупця" required />
+                <input id="orderQuantity" type="number" min="1" max="10" value="1" style="width: 80px" />
+                <button class="btn btn-secondary" type="submit">Створити</button>
+              </form>
+            </details>
+
+            <div class="order-list" id="orderList" style="margin-top: 14px">
+              <div class="empty">Завантаження замовлень...</div>
+            </div>
+          </section>
+        </div>
+
+        <div class="column">
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2>Вхід менеджера</h2>
+                <p>Змінювати статус можуть лише ролі STORE_MANAGER та ADMIN. Демо-акаунт уже заповнено.</p>
+              </div>
+            </div>
+            <div id="authBox" class="auth-box">
+              <form id="loginForm" class="auth-box">
+                <input id="loginEmail" type="email" value="manager@example.com" autocomplete="username" required />
+                <input id="loginPassword" type="password" value="strongPassword123" autocomplete="current-password" required />
+                <button class="btn btn-primary" type="submit">Увійти</button>
+              </form>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2>Кімната замовлення</h2>
+                <p>Лише сокети в кімнаті отримують її події. Формат: <b>order_&lt;id&gt;</b>.</p>
+              </div>
+              <span class="hint">Rooms</span>
+            </div>
+            <div class="row">
+              <input class="grow" id="roomInput" type="text" value="order_1" placeholder="order_1" />
+              <button class="btn btn-primary" id="joinRoomBtn" type="button">Увійти</button>
+              <button class="btn btn-ghost" id="leaveRoomBtn" type="button">Вийти</button>
+            </div>
+            <div class="room-state" id="roomState"><span class="dot"></span><span>Кімната: <b id="roomStateName">не вибрано</b></span></div>
+            <div class="feed" id="roomFeed" style="margin-top: 12px; max-height: 230px">
+              <div class="empty">Подій кімнати ще немає.</div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2>SSE-потік сервера</h2>
+                <p>Односторонні події <b>text/event-stream</b> кожні 5 секунд: uptime, пам'ять, кількість сокетів і кімнат.</p>
+              </div>
+              <span class="pill offline" id="sseStatus" style="background: #f8fafc; border-color: #e2e8f0; color: #64748b"><span class="dot"></span><span id="sseStatusText">підключення...</span></span>
+            </div>
+            <div class="sse-metrics">
+              <div class="sse-metric"><span>Uptime</span><b id="sseUptime">-</b></div>
+              <div class="sse-metric"><span>Пам'ять</span><b id="sseMemory">-</b></div>
+              <div class="sse-metric"><span>Сокети</span><b id="sseClients">-</b></div>
+              <div class="sse-metric"><span>Кімнати</span><b id="sseRooms">-</b></div>
+            </div>
+            <div class="feed" id="sseFeed" style="max-height: 190px">
+              <div class="empty">Очікування першої події SSE...</div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <section class="card" style="margin-top: 18px">
+        <div class="card-head">
+          <div>
+            <h2>Журнал подій сторінки</h2>
+            <p>Усі дії в одному місці: підключення сокета, REST-запити, події кімнат, SSE та листи.</p>
+          </div>
+          <span class="hint mono" id="journalCounter">0 подій</span>
+        </div>
+        <div class="feed" id="journal" style="max-height: 260px">
+          <div class="empty">Журнал порожній.</div>
+        </div>
+      </section>
+
+      <div class="footer">
+        Практична робота № 10 · NestJS, Socket.IO, RxJS SSE, Nodemailer, Mailpit<br />
+        Сервер: <span class="mono">http://localhost:3003</span> · Пошта: <span class="mono">http://localhost:8025</span>
+      </div>
+    </div>
+
+    <div class="toasts" id="toasts"></div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const STATUS = {
+        CREATED: { label: 'Створено', cls: 'created' },
+        PAID: { label: 'Оплачено', cls: 'paid' },
+        PACKED: { label: 'Зібрано', cls: 'packed' },
+        SHIPPED: { label: 'Відправлено', cls: 'shipped' },
+        DELIVERED: { label: 'Доставлено', cls: 'delivered' },
+        CANCELLED: { label: 'Скасовано', cls: 'cancelled' },
+      };
+      const NEXT = {
+        CREATED: ['PAID', 'CANCELLED'],
+        PAID: ['PACKED', 'CANCELLED'],
+        PACKED: ['SHIPPED', 'CANCELLED'],
+        SHIPPED: ['DELIVERED'],
+        DELIVERED: [],
+        CANCELLED: [],
+      };
+
+      const state = {
+        token: localStorage.getItem('lab10.token') || '',
+        manager: localStorage.getItem('lab10.manager') || '',
+        room: null,
+        orders: [],
+        journalCount: 0,
+        sseCount: 0,
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const socket = io({ transports: ['websocket', 'polling'] });
+
+      const timeFormat = new Intl.DateTimeFormat('uk-UA', {
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+      });
+      const money = new Intl.NumberFormat('uk-UA', {
+        style: 'currency', currency: 'UAH', maximumFractionDigits: 0,
+      });
+      const dateFormat = new Intl.DateTimeFormat('uk-UA', { dateStyle: 'long' });
+
+      function time() { return timeFormat.format(new Date()); }
+
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        return node;
+      }
+
+      function toast(message, tone = 'success') {
+        const node = el('div', 'toast ' + tone, message);
+        $('toasts').append(node);
+        setTimeout(() => node.remove(), 5200);
+      }
+
+      function addJournal(kind, title, detail) {
+        const feed = $('journal');
+        feed.querySelector('.empty')?.remove();
+        const item = el('div', 'feed-item ' + kind);
+        const meta = el('div', 'meta');
+        meta.append(el('b', '', title), el('span', '', time()));
+        item.append(meta, el('div', 'msg', detail));
+        feed.prepend(item);
+        while (feed.children.length > 60) feed.lastElementChild.remove();
+        state.journalCount += 1;
+        $('journalCounter').textContent = state.journalCount + ' подій';
+      }
+
+      function statusBadge(status) {
+        const meta = STATUS[status] || { label: status, cls: 'created' };
+        return el('span', 'badge ' + meta.cls, meta.label);
+      }
+
+      function setSocketStatus(online, text) {
+        const pill = $('socketStatus');
+        pill.classList.toggle('online', online);
+        pill.classList.toggle('offline', !online);
+        $('socketStatusText').textContent = text;
+      }
+
+      async function api(path, options = {}) {
+        const headers = { ...(options.headers || {}) };
+        if (options.body !== undefined && !headers['Content-Type']) {
+          headers['Content-Type'] = 'application/json';
+        }
+        if (state.token) headers.Authorization = 'Bearer ' + state.token;
+
+        const response = await fetch(path, { ...options, headers });
+        const payload = await response.json().catch(() => null);
+
+        if (!response.ok) {
+          const message = Array.isArray(payload?.message)
+            ? payload.message.join('; ')
+            : payload?.message || 'Помилка ' + response.status;
+          if (response.status === 401) {
+            clearSession(false);
+          }
+          throw new Error(message);
+        }
+
+        return payload;
+      }
+
+      function clearSession(notify = true) {
+        state.token = '';
+        state.manager = '';
+        localStorage.removeItem('lab10.token');
+        localStorage.removeItem('lab10.manager');
+        renderAuth();
+        if (notify) toast('Сесію завершено', 'info');
+      }
+
+      function renderAuth() {
+        const box = $('authBox');
+        box.innerHTML = '';
+        if (state.token) {
+          const stateBox = el('div', 'auth-state');
+          const text = el('div');
+          text.append(el('b', '', state.manager || 'менеджер'), el('small', '', 'JWT-токен збережено у localStorage'));
+          const logout = el('button', 'btn btn-ghost btn-sm', 'Вийти');
+          logout.type = 'button';
+          logout.addEventListener('click', () => clearSession());
+          stateBox.append(text, logout);
+          box.append(stateBox);
+          return;
+        }
+
+        const form = el('form', 'auth-box');
+        form.id = 'loginForm';
+        form.innerHTML = `
+          <input id="loginEmail" type="email" value="manager@example.com" autocomplete="username" required />
+          <input id="loginPassword" type="password" value="strongPassword123" autocomplete="current-password" required />
+          <button class="btn btn-primary" type="submit">Увійти</button>`;
+        form.addEventListener('submit', onLogin);
+        box.append(form);
+      }
+
+      async function onLogin(event) {
+        event.preventDefault();
+        const button = event.target.querySelector('button[type="submit"]');
+        button.disabled = true;
+        try {
+          const result = await api('/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({
+              email: $('loginEmail').value.trim(),
+              password: $('loginPassword').value,
+            }),
+          });
+          state.token = result.accessToken;
+          state.manager = $('loginEmail').value.trim();
+          localStorage.setItem('lab10.token', state.token);
+          localStorage.setItem('lab10.manager', state.manager);
+          renderAuth();
+          addJournal('rest', 'POST /auth/login', '200 OK, токен отримано для ' + state.manager);
+          toast('Вхід виконано: ' + state.manager);
+        } catch (error) {
+          addJournal('error', 'POST /auth/login', error.message);
+          toast(error.message, 'error');
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      socket.on('connect', () => {
+        setSocketStatus(true, 'online');
+        $('socketId').textContent = 'socket: ' + socket.id.slice(0, 10);
+        addJournal('socket', 'socket connect', 'Підключено, id ' + socket.id);
+        socket.emit('ping', { sentAt: Date.now() });
+        if (state.room) {
+          socket.emit('joinRoom', { roomId: state.room });
+        }
+      });
+
+      socket.on('disconnect', (reason) => {
+        setSocketStatus(false, 'offline');
+        addJournal('error', 'socket disconnect', 'Причина: ' + reason);
+      });
+
+      socket.on('connect_error', (error) => {
+        setSocketStatus(false, 'помилка');
+        addJournal('error', 'socket connect_error', error.message);
+      });
+
+      socket.on('clientsCount', (payload) => {
+        $('statClients').textContent = payload.count;
+        $('sseClients').textContent = payload.count;
+      });
+
+      socket.on('pong', (payload) => {
+        if (payload.sentAt) {
+          const latency = Date.now() - payload.sentAt;
+          $('statLatency').textContent = latency + ' мс';
+          $('statSse').textContent = latency + ' мс';
+          $('statSseHint').textContent = 'останній pong';
+          addJournal('socket', 'pong', 'Відповідь сервера за ' + latency + ' мс, ' + payload.timestamp);
+        }
+      });
+
+      socket.on('globalAlert', (alert) => {
+        const feed = $('globalFeed');
+        feed.querySelector('.empty')?.remove();
+        const item = el('div', 'feed-item alert-item');
+        const avatar = el('div', 'avatar', (alert.author || '?').trim().charAt(0).toUpperCase());
+        const body = el('div');
+        body.style.minWidth = '0';
+        const meta = el('div', 'meta');
+        meta.append(el('b', '', alert.author), el('span', '', time()));
+        body.append(meta, el('div', 'msg', alert.message));
+        item.append(avatar, body);
+        feed.prepend(item);
+        while (feed.children.length > 30) feed.lastElementChild.remove();
+        addJournal('socket', 'globalAlert', alert.author + ': ' + alert.message);
+      });
+
+      socket.on('broadcastAccepted', (alert) => {
+        toast('Повідомлення надіслано всім клієнтам', 'success');
+      });
+
+      socket.on('roomJoined', (payload) => {
+        state.room = payload.roomId;
+        $('roomInput').value = payload.roomId;
+        $('roomState').classList.add('joined');
+        $('roomStateName').textContent = payload.roomId;
+        $('statRoom').textContent = payload.roomId;
+        $('statRoomHint').textContent = 'учасників: ' + payload.occupancy;
+        addJournal('socket', 'roomJoined', 'Кімната ' + payload.roomId + ', учасників: ' + payload.occupancy);
+        toast('Ви в кімнаті ' + payload.roomId, 'info');
+      });
+
+      socket.on('roomLeft', (payload) => {
+        if (state.room === payload.roomId) {
+          state.room = null;
+          $('roomState').classList.remove('joined');
+          $('roomStateName').textContent = 'не вибрано';
+          $('statRoom').textContent = '-';
+          $('statRoomHint').textContent = 'не приєднано';
+        }
+        addJournal('socket', 'roomLeft', 'Вихід з кімнати ' + payload.roomId);
+      });
+
+      socket.on('roomMembers', (payload) => {
+        if (state.room === payload.roomId) {
+          $('statRoomHint').textContent = 'учасників: ' + payload.occupancy;
+        }
+      });
+
+      socket.on('orderStatusChanged', (payload) => {
+        const feed = $('roomFeed');
+        feed.querySelector('.empty')?.remove();
+        const item = el('div', 'feed-item socket');
+        const meta = el('div', 'meta');
+        meta.append(el('b', '', 'orderStatusChanged'), el('span', '', time()));
+        const line = el('div', 'msg');
+        line.append(statusBadge(payload.status));
+        line.append(document.createTextNode(
+          ' Замовлення №' + payload.orderId + ' · ' + (payload.gadgetTitle || 'товар') +
+          ' · кімната ' + payload.roomId,
+        ));
+        const extra = el('div', 'meta');
+        extra.style.marginTop = '5px';
+        extra.append(
+          el('span', '', 'попередній: ' + (STATUS[payload.previousStatus]?.label || payload.previousStatus)),
+          el('span', '', payload.warrantyUntil ? 'гарантія до ' + dateFormat.format(new Date(payload.warrantyUntil)) : ''),
+        );
+        item.append(meta, line, extra);
+        if (payload.comment) item.append(el('div', 'msg', 'Коментар: ' + payload.comment));
+        feed.prepend(item);
+        while (feed.children.length > 30) feed.lastElementChild.remove();
+        addJournal('socket', 'orderStatusChanged', '№' + payload.orderId + ' → ' + payload.status + ' (' + payload.roomId + ')');
+        loadOrders();
+      });
+
+      socket.on('exception', (payload) => {
+        const message = payload?.message || 'Помилка WebSocket';
+        addJournal('error', 'WsException', Array.isArray(message) ? message.join('; ') : message);
+        toast(Array.isArray(message) ? message.join('; ') : message, 'error');
+      });
+
+      $('pingBtn').addEventListener('click', () => {
+        socket.emit('ping', { sentAt: Date.now() });
+        addJournal('socket', 'ping', 'Надіслано ping, очікуємо pong');
+      });
+
+      $('broadcastForm').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const input = $('broadcastMessage');
+        const message = input.value.trim();
+        if (!message) return;
+        socket.emit('broadcastNotification', {
+          message,
+          author: $('broadcastAuthor').value.trim() || undefined,
+        });
+        input.value = '';
+        input.focus();
+      });
+
+      $('joinRoomBtn').addEventListener('click', () => {
+        const roomId = $('roomInput').value.trim();
+        if (!roomId) {
+          toast('Вкажіть кімнату у форматі order_1', 'error');
+          return;
+        }
+        socket.emit('joinRoom', { roomId });
+        addJournal('socket', 'joinRoom', 'Запит на кімнату ' + roomId);
+      });
+
+      $('leaveRoomBtn').addEventListener('click', () => {
+        const roomId = $('roomInput').value.trim();
+        socket.emit('leaveRoom', { roomId });
+      });
+
+      async function loadOrders() {
+        try {
+          const orders = await api('/orders');
+          state.orders = orders;
+          $('ordersCount').textContent = orders.length + ' замовлень';
+          renderOrders(orders);
+          await loadGadgets();
+        } catch (error) {
+          addJournal('error', 'GET /orders', error.message);
+          $('orderList').innerHTML = '';
+          $('orderList').append(el('div', 'empty', 'Не вдалося завантажити замовлення: ' + error.message));
+        }
+      }
+
+      function renderOrders(orders) {
+        const list = $('orderList');
+        list.innerHTML = '';
+        if (!orders.length) {
+          list.append(el('div', 'empty', 'Замовлень немає. Створіть перше через форму вище.'));
+          return;
+        }
+
+        for (const order of orders) {
+          const card = el('div', 'order-card');
+          const top = el('div', 'order-top');
+          const titleWrap = el('div');
+          const title = el('div', 'order-title');
+          const heading = el('h3', '', 'Замовлення №' + order.id);
+          title.append(heading, statusBadge(order.status));
+          titleWrap.append(title, el('p', 'order-sub', (order.gadget?.title || 'товар') + (order.gadget?.brand ? ' · ' + order.gadget.brand.name : '')));
+          top.append(titleWrap);
+
+          const grid = el('div', 'order-grid');
+          const cells = [
+            ['Покупець', order.customerName],
+            ['Email', order.customerEmail],
+            ['Кількість', order.quantity + ' шт.'],
+            ['Сума', money.format(Number(order.totalPrice))],
+            ['Гарантія', order.warrantyUntil ? 'до ' + dateFormat.format(new Date(order.warrantyUntil)) : 'не активована'],
+            ['Кімната', 'order_' + order.id],
+          ];
+          for (const [label, value] of cells) {
+            const cell = el('div');
+            cell.append(el('span', '', label + ': '), el('b', '', value));
+            grid.append(cell);
+          }
+
+          const actions = el('div', 'order-actions');
+          const next = NEXT[order.status] || [];
+          const select = el('select');
+          select.setAttribute('aria-label', 'Новий статус');
+          if (!next.length) {
+            select.append(el('option', '', 'Перехід недоступний'));
+            select.disabled = true;
+          } else {
+            for (const status of next) {
+              const option = el('option', '', STATUS[status].label);
+              option.value = status;
+              select.append(option);
+            }
+          }
+
+          const comment = el('input', '', '');
+          comment.placeholder = 'Коментар (необов’язково)';
+          comment.maxLength = 300;
+
+          const updateBtn = el('button', 'btn btn-primary btn-sm', 'Змінити статус');
+          updateBtn.type = 'button';
+          updateBtn.disabled = !next.length;
+          updateBtn.addEventListener('click', () => updateStatus(order, select.value, comment.value.trim(), updateBtn));
+
+          const roomBtn = el('button', 'btn btn-secondary btn-sm', 'У кімнату order_' + order.id);
+          roomBtn.type = 'button';
+          roomBtn.addEventListener('click', () => {
+            $('roomInput').value = 'order_' + order.id;
+            socket.emit('joinRoom', { roomId: 'order_' + order.id });
+            $('roomInput').scrollIntoView({ behavior: 'smooth', block: 'center' });
+          });
+
+          actions.append(select, comment, updateBtn, roomBtn);
+          card.append(top, grid, actions);
+          list.append(card);
+        }
+      }
+
+      async function updateStatus(order, status, comment, button) {
+        if (!state.token) {
+          toast('Спочатку увійдіть як менеджер', 'error');
+          document.querySelector('#authBox')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+        button.disabled = true;
+        try {
+          const result = await api('/orders/' + order.id + '/status', {
+            method: 'PATCH',
+            body: JSON.stringify({ status, comment: comment || undefined }),
+          });
+          addJournal('rest', 'PATCH /orders/' + order.id + '/status', '200 OK · ' + status + ' · кімната ' + result.notification.roomId);
+          if (result.notification.email.sent) {
+            addJournal('mail', 'MailService', 'Лист прийнято Mailpit: ' + result.notification.email.messageId);
+            toast('Статус оновлено, лист надіслано в Mailpit', 'success');
+          } else {
+            addJournal('error', 'MailService', result.notification.email.error || 'Лист не надіслано');
+            toast('Статус оновлено, але лист не надіслано', 'error');
+          }
+          await loadOrders();
+        } catch (error) {
+          addJournal('error', 'PATCH /orders/' + order.id + '/status', error.message);
+          toast(error.message, 'error');
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      async function loadGadgets() {
+        const select = $('orderGadget');
+        if (select.options.length) return;
+        try {
+          const result = await api('/gadgets?limit=100');
+          const gadgets = result.data || [];
+          for (const gadget of gadgets) {
+            const option = el('option', '', gadget.title + ' · ' + money.format(Number(gadget.price)));
+            option.value = gadget.id;
+            select.append(option);
+          }
+        } catch (error) {
+          addJournal('error', 'GET /gadgets', error.message);
+        }
+      }
+
+      $('createOrderForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!state.token) {
+          toast('Створити замовлення може лише менеджер', 'error');
+          return;
+        }
+        const button = event.target.querySelector('button[type="submit"]');
+        button.disabled = true;
+        try {
+          const order = await api('/orders', {
+            method: 'POST',
+            body: JSON.stringify({
+              gadgetId: $('orderGadget').value,
+              customerEmail: $('orderCustomer').value.trim(),
+              customerName: $('orderName').value.trim(),
+              quantity: Number($('orderQuantity').value),
+            }),
+          });
+          addJournal('rest', 'POST /orders', '201 Created · замовлення №' + order.id);
+          toast('Замовлення №' + order.id + ' створено', 'success');
+          await loadOrders();
+          $('roomInput').value = 'order_' + order.id;
+          socket.emit('joinRoom', { roomId: 'order_' + order.id });
+        } catch (error) {
+          addJournal('error', 'POST /orders', error.message);
+          toast(error.message, 'error');
+        } finally {
+          button.disabled = false;
+        }
+      });
+
+      async function loadHealth() {
+        try {
+          const health = await api('/notifications/health');
+          $('statClients').textContent = health.activeConnections;
+          $('sseClients').textContent = health.activeConnections;
+          $('sseRooms').textContent = health.activeRooms.length;
+        } catch (error) {
+          addJournal('error', 'GET /notifications/health', error.message);
+        }
+      }
+
+      function startSse() {
+        const source = new EventSource('/notifications/events/stream');
+
+        source.onopen = () => {
+          const pill = $('sseStatus');
+          pill.classList.add('online');
+          pill.classList.remove('offline');
+          pill.style.background = '#f0fdf4';
+          pill.style.borderColor = '#bbf7d0';
+          pill.style.color = '#15803d';
+          $('sseStatusText').textContent = 'connected';
+          addJournal('sse', 'EventSource', 'Підключено до /notifications/events/stream');
+        };
+
+        source.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            state.sseCount += 1;
+            $('statSse').textContent = data.activeConnections + ' сокетів';
+            $('statSseHint').textContent = 'подія №' + data.tick + ' · ' + time();
+            $('sseUptime').textContent = data.uptimeSeconds + ' с';
+            $('sseMemory').textContent = data.memoryMb + ' МБ';
+            $('sseClients').textContent = data.activeConnections;
+            $('sseRooms').textContent = data.activeRooms.length;
+            $('sseStatus').classList.add('online');
+            $('sseStatus').classList.remove('offline');
+
+            const feed = $('sseFeed');
+            feed.querySelector('.empty')?.remove();
+            const item = el('div', 'feed-item sse');
+            const meta = el('div', 'meta');
+            meta.append(el('b', '', 'tick #' + data.tick), el('span', '', time()));
+            const rooms = data.activeRooms.length
+              ? data.activeRooms.map((room) => room.roomId + ' (' + room.occupancy + ')').join(', ')
+              : 'немає активних кімнат';
+            item.append(meta, el('div', 'msg', 'online · uptime ' + data.uptimeSeconds + ' с · ' + data.activeConnections + ' сокетів · ' + rooms));
+            feed.prepend(item);
+            while (feed.children.length > 12) feed.lastElementChild.remove();
+          } catch (error) {
+            addJournal('error', 'SSE parse', error.message);
+          }
+        };
+
+        source.onerror = () => {
+          const pill = $('sseStatus');
+          pill.classList.add('offline');
+          pill.classList.remove('online');
+          pill.style.background = '#fff7ed';
+          pill.style.borderColor = '#fed7aa';
+          pill.style.color = '#c2410c';
+          $('sseStatusText').textContent = 'reconnecting';
+          $('statSse').textContent = 'очікування';
+          $('statSseHint').textContent = 'браузер перепідключиться';
+        };
+      }
+
+      renderAuth();
+      loadOrders();
+      loadHealth();
+      startSse();
+
+      const initialRoom = new URLSearchParams(location.search).get('room');
+      if (initialRoom && /^order_[1-9]\d*$/.test(initialRoom)) {
+        $('roomInput').value = initialRoom;
+      }
+      setInterval(loadHealth, 15000);
+    </script>
+  </body>
+</html>

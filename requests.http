@@ -1,0 +1,97 @@
+@host = http://localhost:3003
+@manager = manager@example.com
+@password = strongPassword123
+
+### 1. Перевірка стану сервера: сокети, кімнати, uptime
+GET {{host}}/notifications/health
+
+### 2. Вхід менеджера: отримуємо JWT
+# @name loginManager
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{manager}}",
+  "password": "{{password}}"
+}
+
+### 3. Каталог гаджетів для створення замовлення
+# @name gadgets
+GET {{host}}/gadgets?limit=5
+
+### 4. Список демонстраційних замовлень
+GET {{host}}/orders
+
+### 5. Замовлення №1 разом із товаром і брендом
+GET {{host}}/orders/1
+
+### 6. Створення замовлення (STORE_MANAGER)
+# @name createOrder
+POST {{host}}/orders
+Authorization: Bearer {{loginManager.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "gadgetId": "{{gadgets.response.body.$.data[0].id}}",
+  "customerEmail": "client@example.com",
+  "customerName": "Олена Ковальчук",
+  "quantity": 1
+}
+
+### 7. Зміна статусу: WebSocket у кімнату order_1 + HTML-лист у Mailpit
+PATCH {{host}}/orders/1/status
+Authorization: Bearer {{loginManager.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "status": "SHIPPED",
+  "comment": "Передано кур'єру Нової пошти, ТТН 20450012345678"
+}
+
+### 8. Наступний статус після відправлення
+PATCH {{host}}/orders/1/status
+Authorization: Bearer {{loginManager.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "status": "DELIVERED"
+}
+
+### 9. Некоректний перехід статусу - 400 Bad Request
+PATCH {{host}}/orders/1/status
+Authorization: Bearer {{loginManager.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "status": "CREATED"
+}
+
+### 10. Без токена - 401 Unauthorized
+PATCH {{host}}/orders/2/status
+Content-Type: application/json
+
+{
+  "status": "SHIPPED"
+}
+
+### 11. Покупець не може змінювати статус - 403 Forbidden
+# @name loginCustomer
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "client@example.com",
+  "password": "{{password}}"
+}
+
+PATCH {{host}}/orders/2/status
+Authorization: Bearer {{loginCustomer.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "status": "PACKED"
+}
+
+### 12. SSE-потік (відкрити у браузері або curl -N)
+GET {{host}}/notifications/events/stream
+Accept: text/event-stream

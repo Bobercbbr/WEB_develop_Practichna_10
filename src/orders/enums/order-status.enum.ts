@@ -1,0 +1,8 @@
+export enum OrderStatus {
+  CREATED = 'CREATED',
+  PAID = 'PAID',
+  PACKED = 'PACKED',
+  SHIPPED = 'SHIPPED',
+  DELIVERED = 'DELIVERED',
+  CANCELLED = 'CANCELLED',
+}
